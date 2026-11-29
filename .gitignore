@@ -1,0 +1,6 @@
+*.mp3
+*.wav
+downloads/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
