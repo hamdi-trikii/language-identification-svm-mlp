@@ -1,62 +1,55 @@
-# Identification automatique de la langue parlée — SVM & MLP
+# Spoken language identification: SVM, MLP, GMM & HMM
 
-Reconnaître la langue parlée (**Anglais / Français**) à partir d'un extrait audio de **3 secondes**,
-en combinant des paramètres **acoustiques**, **prosodiques** et **phonétiques**, puis en comparant un
-**SVM** (noyau RBF) et un **MLP**.
+Can a model tell **English from French** from a few seconds of speech, and does it learn the **language** or just the
+**voice**? Three notebooks, each one questioning the previous result.
 
-*Spoken language identification (English vs French) from 3 s audio windows: noise reduction, MFCC/prosodic/formant features, SVM vs MLP.*
+| Part | Notebook | Question | Key result |
+|---|---|---|---|
+| **1** | [`part1-svm-mlp/projet_langues.ipynb`](part1-svm-mlp/projet_langues.ipynb) *(French)* | Classic pipeline: denoising, 3 s windows / 20 ms frames, acoustic + prosodic + phonetic features, **SVM vs MLP** | **100 %** on held-out audio, but only **one narrator per language** |
+| **2** | [`part2-hmm-new-speakers/hmm_new_speakers.ipynb`](part2-hmm-new-speakers/hmm_new_speakers.ipynb) | 22 speakers: does it work on **never-heard voices**? Does keeping the **order of sounds** (HMM) help? | SVM **92 % → 46 %** on new voices; HMM ≈ GMM (order adds nothing at 20 ms) |
+| **3** | [`part3-fleurs/fleurs_same_sentences.ipynb`](part3-fleurs/fleurs_same_sentences.ipynb) | Fix the data: **FLEURS**, same sentence pool in both languages, disjoint speakers, gender-balanced | ≈ **60 %** with CMN; raw features fall below chance due to a recording shift |
 
-## Pipeline
+## What we learned
+
+1. **Part 1's 100 % was mostly speaker recognition.** With one narrator per language, a model can separate the two
+   voices without knowing anything about language. Tested on new speakers, the same pipeline is a coin flip.
+2. **Confounds beat models.** In Part 2 the French readers recited *fables and poems* and the English readers narrated
+   *short stories*: "poem tone vs story tone" is easier to learn than French vs English.
+3. **A bare HMM doesn't see "spelling".** It is Markov (one step of memory), and one step is 20 ms, so it mostly learns
+   how long sounds last (transition matrices are dominated by "stay"), not which sound follows which (**phonotactics**).
+   The fix is bigger units: a phone recogniser plus n-grams (**PRLM**).
+4. **Normalise the recording.** CMN (subtracting each clip's mean MFCC) removes microphone / loudness offsets; without
+   it, a train→test loudness shift pushed FLEURS results *below* 50 %.
+5. **Data first, then model:** many speakers, no confounds, normalised conditions; then a model with long enough memory.
+
+## Repository layout
 
 ```
-audio 16 kHz → débruitage → détection de la parole → fenêtres 3 s → trames 20 ms
-            → 20 paramètres / trame → moyenne + écart-type (40 / fenêtre)
-            → séparation chronologique 70/30 → SVM (RBF) + MLP
+audio/
+  originaux/      Part 1 audio: Babbitt (LibriVox, English), francais.mp3, arabic.mp3
+  locuteurs/      Part 2: 20 LibriVox volunteer readers (10 EN, 10 FR) + locuteurs.json (reader names, sources)
+  fleurs/         Part 3: 1,600-clip gender-balanced FLEURS subset (mp3, 48 kbps) + fleurs_subset.json
+part1-svm-mlp/            notebook (French), feature table (CSV), French README
+part2-hmm-new-speakers/   notebook
+part3-fleurs/             notebook
 ```
 
-| Étape | Détail |
-|---|---|
-| Réduction du bruit | passe-haut Butterworth 80 Hz + soustraction spectrale (`noisereduce`, profil de bruit estimé sur les pauses) |
-| Détection de la parole | énergie + durée : suppression des fenêtres majoritairement silencieuses |
-| Découpage | fenêtres de 3 s (48 000 échantillons) → 150 trames de 20 ms (320 échantillons) |
-| Acoustiques | 13 MFCC, taux de passage par zéro (ZCR) |
-| Prosodiques | énergie (RMS), intensité (dB), fréquence fondamentale F0 (YIN) |
-| Phonétiques | formants F1, F2, F3 (LPC) |
-| Évaluation | séparation **chronologique** 70 % / 30 % (évite la fuite de données entre fenêtres voisines), hyperparamètres par validation croisée 5 plis |
+All notebooks are saved **with their outputs**, so results and figures are visible on GitHub without running anything.
 
-## Résultats
-
-| Modèle | Validation croisée | Test (30 % jamais vus) |
-|---|---|---|
-| SVM (RBF, C = 0.1) | 99.88 % | 100 % |
-| MLP (128 → 64) | 99.52 % | 100 % |
-
-**Limite :** un seul locuteur par langue. Le modèle peut donc apprendre en partie la voix et les
-conditions d'enregistrement, et pas uniquement la langue. Une évaluation robuste demanderait plusieurs
-locuteurs par langue, testés sur des locuteurs absents de l'apprentissage.
-
-## Fichiers
-
-- `projet_langues.ipynb` : notebook complet, déjà exécuté (résultats et figures visibles)
-- `parametres_2langues.csv` : base de paramètres (1 ligne = 1 fenêtre de 3 s, 40 paramètres + classe ; 0 = Anglais, 1 = Français)
-
-Les fichiers audio ne sont pas inclus (livres audio, ~57 Mo).
-
-## Exécution
-
-**Google Colab :** uploader `Babbitt_10_lewis_64kb.mp3` et `francais.mp3` dans `/content`, décommenter
-`!pip install -q librosa noisereduce` dans la première cellule de code, puis *Exécution → Tout exécuter* (~3-5 min).
-
-**En local :** placer les fichiers audio dans un dossier `downloads/` à côté du notebook.
+## Running
 
 ```bash
-pip install librosa noisereduce scikit-learn pandas matplotlib seaborn tqdm
+pip install librosa noisereduce scikit-learn hmmlearn pandas matplotlib seaborn tqdm
+jupyter notebook
 ```
 
-**Changer de langues :** modifier uniquement le dictionnaire `LANGUES` (cellule 1), par exemple
-`0: ("Arabe", "arabic.mp3")`.
+Run each notebook from its own folder (paths are relative to `../audio`). Parts 2 and 3 cache their extracted features
+(`*.npz`, not committed). The first run recomputes them, about 10-20 minutes per notebook.
 
-## Références
+## Sources
 
-Cours de Yassine Ben Ayed (ISIMS Sfax) : *Reconnaissance automatique de la parole* et
-*Identification automatique des langues*.
+- Course material: Yassine Ben Ayed (ISIMS Sfax), *Reconnaissance automatique de la parole* and
+  *Identification automatique des langues*.
+- [LibriVox](https://librivox.org): public-domain audiobooks read by volunteers.
+- [FLEURS](https://huggingface.co/datasets/google/fleurs) (Conneau et al., 2022, CC-BY 4.0).
+- `francais.mp3` and `arabic.mp3` came with the original course project; their source is unknown.
