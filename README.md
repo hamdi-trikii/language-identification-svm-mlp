@@ -7,7 +7,7 @@ Can a model tell **English from French** from a few seconds of speech, and does 
 |---|---|---|---|
 | **1** | [`part1-svm-mlp/projet_langues.ipynb`](part1-svm-mlp/projet_langues.ipynb) *(French)* | Classic pipeline: denoising, 3 s windows / 20 ms frames, acoustic + prosodic + phonetic features, **SVM vs MLP** | **100 %** on held-out audio, but only **one narrator per language** |
 | **2** | [`part2-hmm-new-speakers/hmm_new_speakers.ipynb`](part2-hmm-new-speakers/hmm_new_speakers.ipynb) | 22 speakers: does it work on **never-heard voices**? Does keeping the **order of sounds** (HMM) help? | SVM **92 % → 46 %** on new voices; HMM ≈ GMM (order adds nothing at 20 ms) |
-| **3** | [`part3-fleurs/fleurs_same_sentences.ipynb`](part3-fleurs/fleurs_same_sentences.ipynb) | Fix the data: **FLEURS**, same sentence pool in both languages, disjoint speakers, gender-balanced | ≈ **60 %** with CMN; raw features fall below chance due to a recording shift |
+| **3** | [`part3-fleurs/fleurs_same_sentences.ipynb`](part3-fleurs/fleurs_same_sentences.ipynb) | Fix the data: **FLEURS**, same sentence pool in both languages, disjoint speakers, gender-balanced | **75 %** with features chosen honestly on the dev split (formants + SVM); hand-picked versions ≈ 56-60 %; raw MFCC models fall below chance due to a recording shift |
 
 ## What we learned
 
@@ -21,6 +21,9 @@ Can a model tell **English from French** from a few seconds of speech, and does 
 4. **Normalise the recording.** CMN (subtracting each clip's mean MFCC) removes microphone / loudness offsets; without
    it, a train→test loudness shift pushed FLEURS results *below* 50 %.
 5. **Data first, then model:** many speakers, no confounds, normalised conditions; then a model with long enough memory.
+6. **Choose on validation, never on test.** With FLEURS' dev split (new speakers) for feature selection, the SVM on
+   formants alone reached 75 % on test. Clip-level cross-validation would have been misleading (73.7 % vs 55.7 % on new
+   speakers) because voices repeat across clips.
 
 ## Repository layout
 
@@ -28,7 +31,7 @@ Can a model tell **English from French** from a few seconds of speech, and does 
 audio/
   originaux/      Part 1 audio: Babbitt (LibriVox, English), francais.mp3, arabic.mp3
   locuteurs/      Part 2: 20 LibriVox volunteer readers (10 EN, 10 FR) + locuteurs.json (reader names, sources)
-  fleurs/         Part 3: 1,600-clip gender-balanced FLEURS subset (mp3, 48 kbps) + fleurs_subset.json
+  fleurs/         Part 3: gender-balanced FLEURS subset, train / dev / test (mp3, 48 kbps) + fleurs_subset.json
 part1-svm-mlp/            notebook (French), feature table (CSV), French README
 part2-hmm-new-speakers/   notebook
 part3-fleurs/             notebook
