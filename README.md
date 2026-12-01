@@ -9,6 +9,7 @@ Can a model tell **English from French** from a few seconds of speech, and does 
 | **2** | [`part2-hmm-new-speakers/hmm_new_speakers.ipynb`](part2-hmm-new-speakers/hmm_new_speakers.ipynb) | 22 speakers: does it work on **never-heard voices**? Does keeping the **order of sounds** (HMM) help? | SVM **92 % → 46 %** on new voices; HMM ≈ GMM (order adds nothing at 20 ms) |
 | **3** | [`part3-fleurs/fleurs_same_sentences.ipynb`](part3-fleurs/fleurs_same_sentences.ipynb) | Fix the data: **FLEURS**, same sentence pool in both languages, disjoint speakers, gender-balanced | **75 %** with features chosen honestly on the dev split (formants + SVM); hand-picked versions ≈ 56-60 %; raw MFCC models fall below chance due to a recording shift |
 | **4** | [`part4-normalisation-rhythm-deltas/enhancing_features.ipynb`](part4-normalisation-rhythm-deltas/enhancing_features.ipynb) | Keep frequency-based features; add speaker normalisation, rhythm, deltas (all chosen on dev) | No gain over 75 %; normalisation **closes the gender gap** (62/85 → 70/67) at a cost in accuracy; rhythm proxy and deltas add nothing |
+| **5** | [`part5-ngram-units/ngram_units.ipynb`](part5-ngram-units/ngram_units.ipynb) | Home-made sound "alphabet" (GMM tokeniser, trained from scratch) + n-grams: does the **order of sounds** help? | **Yes**: 2/3-grams beat 1-grams in all 12 settings; best **76.8 %** on new speakers with a much smaller gender gap (73 / 81) |
 
 ## What we learned
 
@@ -28,6 +29,8 @@ Can a model tell **English from French** from a few seconds of speech, and does 
 7. **Measure better before adding more.** Part 4's enhancements didn't beat formants alone; normalising out the
    speaker closed the gender gap but cost accuracy, showing part of the 75 % was speaker-specific. The formant
    estimate is fragile (F3 missing on 41 % of voiced frames), and the voiced/unvoiced rhythm proxy can't see syllables.
+8. **Order helps once the unit is a sound, not 20 ms.** Turning frames into home-made sound units and counting
+   2-grams (which sound follows which) beat counting units alone in every setting: the language's "spelling".
 
 ## Repository layout
 
@@ -40,6 +43,7 @@ part1-svm-mlp/            notebook (French), feature table (CSV), French README
 part2-hmm-new-speakers/   notebook
 part3-fleurs/             notebook
 part4-normalisation-rhythm-deltas/  notebook (reuses Part 3's feature cache)
+part5-ngram-units/        notebook (reuses Part 3's feature cache)
 ```
 
 All notebooks are saved **with their outputs**, so results and figures are visible on GitHub without running anything.
