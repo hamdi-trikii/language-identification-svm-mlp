@@ -8,6 +8,7 @@ Can a model tell **English from French** from a few seconds of speech, and does 
 | **1** | [`part1-svm-mlp/projet_langues.ipynb`](part1-svm-mlp/projet_langues.ipynb) *(French)* | Classic pipeline: denoising, 3 s windows / 20 ms frames, acoustic + prosodic + phonetic features, **SVM vs MLP** | **100 %** on held-out audio, but only **one narrator per language** |
 | **2** | [`part2-hmm-new-speakers/hmm_new_speakers.ipynb`](part2-hmm-new-speakers/hmm_new_speakers.ipynb) | 22 speakers: does it work on **never-heard voices**? Does keeping the **order of sounds** (HMM) help? | SVM **92 % → 46 %** on new voices; HMM ≈ GMM (order adds nothing at 20 ms) |
 | **3** | [`part3-fleurs/fleurs_same_sentences.ipynb`](part3-fleurs/fleurs_same_sentences.ipynb) | Fix the data: **FLEURS**, same sentence pool in both languages, disjoint speakers, gender-balanced | **75 %** with features chosen honestly on the dev split (formants + SVM); hand-picked versions ≈ 56-60 %; raw MFCC models fall below chance due to a recording shift |
+| **4** | [`part4-normalisation-rhythm-deltas/enhancing_features.ipynb`](part4-normalisation-rhythm-deltas/enhancing_features.ipynb) | Keep frequency-based features; add speaker normalisation, rhythm, deltas (all chosen on dev) | No gain over 75 %; normalisation **closes the gender gap** (62/85 → 70/67) at a cost in accuracy; rhythm proxy and deltas add nothing |
 
 ## What we learned
 
@@ -24,6 +25,9 @@ Can a model tell **English from French** from a few seconds of speech, and does 
 6. **Choose on validation, never on test.** With FLEURS' dev split (new speakers) for feature selection, the SVM on
    formants alone reached 75 % on test. Clip-level cross-validation would have been misleading (73.7 % vs 55.7 % on new
    speakers) because voices repeat across clips.
+7. **Measure better before adding more.** Part 4's enhancements didn't beat formants alone; normalising out the
+   speaker closed the gender gap but cost accuracy, showing part of the 75 % was speaker-specific. The formant
+   estimate is fragile (F3 missing on 41 % of voiced frames), and the voiced/unvoiced rhythm proxy can't see syllables.
 
 ## Repository layout
 
@@ -35,6 +39,7 @@ audio/
 part1-svm-mlp/            notebook (French), feature table (CSV), French README
 part2-hmm-new-speakers/   notebook
 part3-fleurs/             notebook
+part4-normalisation-rhythm-deltas/  notebook (reuses Part 3's feature cache)
 ```
 
 All notebooks are saved **with their outputs**, so results and figures are visible on GitHub without running anything.
