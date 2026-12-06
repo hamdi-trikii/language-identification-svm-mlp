@@ -10,6 +10,7 @@ Can a model tell **English from French** from a few seconds of speech, and does 
 | **3** | [`part3-fleurs/fleurs_same_sentences.ipynb`](part3-fleurs/fleurs_same_sentences.ipynb) | Fix the data: **FLEURS**, same sentence pool in both languages, disjoint speakers, gender-balanced | **75 %** with features chosen honestly on the dev split (formants + SVM); hand-picked versions ≈ 56-60 %; raw MFCC models fall below chance due to a recording shift |
 | **4** | [`part4-normalisation-rhythm-deltas/enhancing_features.ipynb`](part4-normalisation-rhythm-deltas/enhancing_features.ipynb) | Keep frequency-based features; add speaker normalisation, rhythm, deltas (all chosen on dev) | No gain over 75 %; normalisation **closes the gender gap** (62/85 → 70/67) at a cost in accuracy; rhythm proxy and deltas add nothing |
 | **5** | [`part5-ngram-units/ngram_units.ipynb`](part5-ngram-units/ngram_units.ipynb) | Home-made sound "alphabet" (GMM tokeniser, trained from scratch) + n-grams: does the **order of sounds** help? | **Yes**: 2/3-grams beat 1-grams in all 12 settings; best **76.8 %** on new speakers with a much smaller gender gap (73 / 81); a dev-chosen threshold balances English/French recall (74 / 74) at 74.3 % |
+| **6** | [`part6-cnn-svm-mlp/projet_langues_partie2.ipynb`](part6-cnn-svm-mlp/projet_langues_partie2.ipynb) | Aicha's course part 2 (in French): CNN + SVM and CNN + MLP hybrids on Part 1's data, CNN on Mel spectrograms (2D) vs on the 150 × 20 feature matrix (1D) | All 8 models 100 % (one speaker per language); with noise (10 dB, denoised) the spectrogram CNN keeps ≈ 95 % vs 69-74 % for hand-made features; hybrids add no gain |
 
 ## What we learned
 
@@ -44,6 +45,7 @@ part2-hmm-new-speakers/   notebook
 part3-fleurs/             notebook
 part4-normalisation-rhythm-deltas/  notebook (reuses Part 3's feature cache)
 part5-ngram-units/        notebook (reuses Part 3's feature cache)
+part6-cnn-svm-mlp/        notebook (French, uses audio/originaux)
 ```
 
 All notebooks are saved **with their outputs**, so results and figures are visible on GitHub without running anything.
